@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Три республіки Франції</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Forum&family=Old+Standard+TT:wght@400;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE  дитяча гра-презентація: яскраво, по-пригодницьки, але з точними фактами
+   IDEA   покрокова стратегія як Civilization: ходи, ери, очки, порадник, досягнення
+   PICTURE на кожну еру своя намальована сцена: Бастилія, барикада, облога Парижа, Ейфелева вежа
+   COLOUR кожна ера має свою палітру: синій 1789, бордовий 1848, зелено-золотий 1870, триколор у фіналі
+   TYPE   Old Standard TT (1789), Playfair Display (1848), Forum (Прекрасна епоха) + PT Serif для тексту
+   LAYOUT HUD угорі, колода слайдів зі скролом убік, навігація внизу; нижче 760px усе в одну колонку */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--bg);color:var(--ink);font:17px/1.55 "PT Serif",Georgia,serif;overflow:hidden;transition:background-color .6s}
+[data-era="0"]{--bg:#111a48;--ink:#fff;--acc:#e63946;--gold:#f3d27a;--card:#fffaf0;--cink:#1b1c2a;--hd:"Old Standard TT",Georgia,serif;color-scheme:dark}
+[data-era="1"]{--bg:#1f3fa0;--ink:#fff;--acc:#e63946;--gold:#f3d27a;--card:#fffaf0;--cink:#1b1c2a;--hd:"Old Standard TT",Georgia,serif;color-scheme:dark}
+[data-era="m"]{--bg:#33214f;--ink:#fff;--acc:#d4a72c;--gold:#e9c46a;--card:#fbf5e6;--cink:#22182f;--hd:"Old Standard TT",Georgia,serif;color-scheme:dark}
+[data-era="2"]{--bg:#741d24;--ink:#fff6ec;--acc:#e0a020;--gold:#f2c14e;--card:#fbf1e3;--cink:#2a1512;--hd:"Playfair Display",Georgia,serif;color-scheme:dark}
+[data-era="3"]{--bg:#0f4d3f;--ink:#f6efda;--acc:#d98e2b;--gold:#e8b04a;--card:#fbf3e0;--cink:#1d2a22;--hd:"Forum",Georgia,serif;color-scheme:dark}
+[data-era="4"]{--bg:#f7f4ee;--ink:#1b1c2a;--acc:#d62839;--gold:#1f3fa0;--card:#fff;--cink:#1b1c2a;--hd:"Old Standard TT",Georgia,serif;color-scheme:light}
+.hud,.nav{display:flex;align-items:center;gap:14px;padding:8px max(3vw,16px);background:color-mix(in srgb,var(--bg) 40%,#0b0b14);color:#fff;transition:background-color .6s}
+.hud{border-bottom:3px solid var(--gold)}
+body[data-era="4"] .hud,body[data-era="4"] .nav{background:#1f3fa0;border-color:#d62839}
+.flagfb{min-height:0}
+.nav{border-top:3px solid var(--gold)}
+.hud .era{font-family:var(--hd);font-size:19px;font-weight:700;line-height:1.1}
+.hud .yr{margin-left:auto;font-family:var(--hd);font-size:26px;font-weight:700;color:#f3d27a;white-space:nowrap}
+.hud .sc{display:flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}
+.hud .turn{font-size:14px;opacity:.75;white-space:nowrap}
+#score{display:inline-block;min-width:1.6em}
+#score.pop{animation:pop .45s}
+@media(max-width:560px){.hud .turn{display:none}.hud .era{font-size:15px}.hud .yr{font-size:21px}}
+#deck{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+#deck::-webkit-scrollbar{display:none}
+.s{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;background:var(--bg);color:var(--ink);padding:clamp(18px,3vw,40px) max(4vw,16px) 44px}
+.in{max-width:1120px;margin:0 auto;display:grid;gap:18px}
+h1,h2,h3{font-family:var(--hd);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(40px,7vw,78px)}
+h2{font-size:clamp(30px,4.6vw,50px)}
+h3{font-size:22px;line-height:1.15}
+p{margin:0}
+.lead{font-size:clamp(17px,1.8vw,20px);max-width:64ch}
+.card{background:var(--card);color:var(--cink);border-radius:14px;padding:16px 18px;box-shadow:0 4px 0 rgba(0,0,0,.28);display:grid;gap:6px;align-content:start}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.two{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:start}
+.row{display:grid;gap:22px;grid-template-columns:auto minmax(0,1fr);align-items:end}
+@media(max-width:760px){.two,.row{grid-template-columns:minmax(0,1fr)}}
+.scene{border-radius:16px;overflow:hidden;border:3px solid var(--gold);aspect-ratio:2/1;background:#222;max-height:46vh;width:100%}
+.scene svg{display:block;width:100%;height:100%}
+.big{font-family:var(--hd);font-size:clamp(52px,10vw,118px);line-height:.9;color:var(--gold);font-weight:700;white-space:nowrap}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn{justify-self:start;background:var(--acc);color:#fff;border:0;border-radius:999px;padding:10px 24px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.tap{background:var(--card);color:var(--cink);border:3px solid transparent;border-radius:14px;padding:14px 16px;text-align:left;box-shadow:0 4px 0 rgba(0,0,0,.28);display:grid;gap:6px;align-content:start;transition:transform .15s,border-color .3s}
+.tap:hover{transform:translateY(-2px)}
+.tap .more{display:none}
+.tap.open{border-color:var(--acc)}
+.tap.open .more{display:block;animation:up .4s both}
+.hint{font-size:14px;opacity:.7}
+.tap.open .hint{display:none}
+.mrow{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:15px}
+.track{height:16px;border-radius:9px;background:rgba(0,0,0,.14);overflow:hidden}
+.track i{display:block;height:100%;border-radius:9px;background:var(--c,#1f3fa0);transition:width 1s cubic-bezier(.3,1.4,.5,1)}
+.mrow b{text-align:right;font-variant-numeric:tabular-nums}
+.unlock,.stamp,.after,.result,.balout{display:none}
+.show{display:grid!important;animation:pop .5s both}
+.route{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding-top:36px}
+.route::before{content:"";position:absolute;left:10%;right:10%;top:48px;height:6px;background:var(--gold);border-radius:3px}
+.token{position:absolute;top:0;left:calc(10% + var(--p,0)*80%);transform:translateX(-50%);width:30px;height:30px;transition:left .7s cubic-bezier(.4,1.5,.5,1)}
+.stop{background:none;border:0;display:grid;justify-items:center;gap:8px;text-align:center;font-size:14px;line-height:1.2;color:var(--ink);padding:0 2px}
+.dot{width:32px;height:32px;border-radius:50%;background:var(--card);border:4px solid var(--gold);display:grid;place-items:center;color:var(--cink);font-weight:700;font-size:14px;transition:transform .3s,background-color .3s;position:relative}
+.stop.seen .dot{background:var(--acc);color:#fff}
+.stop.cur .dot{transform:scale(1.25)}
+.tlout{min-height:150px}
+.flip{display:grid;background:none;border:0;padding:0;perspective:900px;text-align:left;color:var(--cink)}
+.flip>div{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .6s;border-radius:14px;padding:16px;background:var(--card);box-shadow:0 4px 0 rgba(0,0,0,.28);display:grid;gap:6px;align-content:start;min-height:150px}
+.flip .b{transform:rotateY(180deg)}
+.flip.open .f{transform:rotateY(-180deg)}
+.flip.open .b{transform:rotateY(0)}
+.sign{font-family:var(--hd);font-size:38px;font-weight:700;line-height:1}
+.plus .sign{color:#23854a}
+.minus .sign{color:#c62f3a}
+.adv{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:center}
+.adv svg{width:76px;height:76px}
+.opts{display:grid;gap:10px}
+.opt{background:var(--card);color:var(--cink);border:3px solid transparent;border-radius:14px;padding:12px 16px;text-align:left;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.28)}
+.opt.ok{border-color:#23854a}
+.opt.no{opacity:.6;border-color:#c62f3a}
+.fb{min-height:3.2em;font-size:18px}
+.stamp{justify-self:center;font-family:var(--hd);font-size:clamp(22px,3.6vw,34px);font-weight:700;color:#c62f3a;border:5px double #c62f3a;padding:10px 24px;background:var(--card);border-radius:8px;text-align:center;line-height:1.15}
+.stamp.show{animation:stamp .5s both}
+.list{display:grid;gap:12px}
+.li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:14px;align-items:baseline}
+.li b{font-family:var(--hd);font-size:30px;color:var(--gold);line-height:1}
+.crowd{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;max-width:560px}
+.crowd svg{width:100%;height:auto;color:rgba(255,255,255,.22);transition:color .4s,transform .4s}
+.crowd svg.on{color:var(--gold);transform:translateY(-3px)}
+.segs{display:flex;gap:10px;flex-wrap:wrap}
+.seg{border:2px solid var(--gold);background:transparent;border-radius:999px;padding:6px 20px;font-weight:700;color:var(--ink)}
+.seg.sel{background:var(--gold);color:var(--cink)}
+.stage{position:relative;aspect-ratio:2/1;border-radius:16px;overflow:hidden;border:3px solid var(--gold);max-height:46vh;width:100%}
+.stage>div{position:absolute;inset:0;transition:opacity .9s,transform .9s}
+.stage .b2{opacity:0;transform:scale(1.08)}
+.stage.on2 .b1{opacity:0;transform:scale(.95)}
+.stage.on2 .b2{opacity:1;transform:none}
+.stage svg{width:100%;height:100%;display:block}
+.menu{background:#fbf6e9;color:#2a1a10;border:2px solid #2a1a10;box-shadow:0 0 0 6px #fbf6e9,0 0 0 8px #2a1a10,0 10px 0 6px rgba(0,0,0,.3);border-radius:4px;padding:22px 20px;text-align:center;font-family:"Playfair Display",Georgia,serif;display:grid;gap:10px;margin:10px}
+.menu h3{font-size:26px;font-family:"Playfair Display",Georgia,serif}
+.menu i{font-size:15px}
+.menu ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:19px;font-style:italic}
+.menu li+li::before{content:"";display:block;width:40px;height:1px;background:#2a1a10;margin:0 auto 8px}
+.vrow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:10px;align-items:center}
+.vrow .track{height:22px}
+.vrow b{font-family:var(--hd);font-size:24px;text-align:right;font-variant-numeric:tabular-nums}
+.flags{display:flex;gap:14px;flex-wrap:wrap}
+.flagopt{background:var(--card);border:3px solid transparent;border-radius:12px;padding:10px;display:grid;gap:6px;justify-items:center;color:var(--cink);font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.28)}
+.flagopt svg{width:120px;height:80px;border:1px solid #999}
+.flagopt.ok{border-color:#23854a}
+.flagopt.no{border-color:#c62f3a}
+.eras{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:640px){.eras{grid-template-columns:minmax(0,1fr)}}
+.eratile{background:var(--card);color:var(--cink);border:0;border-radius:16px;padding:8px 8px 12px;text-align:left;display:grid;gap:4px;box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .2s}
+.eratile:hover{transform:translateY(-4px) rotate(-.5deg)}
+.eratile .scene{border-width:0;border-radius:10px;max-height:none}
+.eratile b{font-family:var(--hd);font-size:28px;line-height:1;padding:4px 6px 0}
+.eratile span{padding:0 6px;font-size:15px}
+.picks{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pick{background:var(--card);color:var(--cink);border:4px solid transparent;border-radius:16px;padding:16px;display:grid;justify-items:center;gap:6px;font-family:var(--hd);font-size:24px;font-weight:700;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.pick svg{width:min(120px,30vw);height:auto}
+.pick.sel{border-color:var(--acc)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);color:var(--cink);border-radius:12px;overflow:hidden;font-size:16px}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #e3ded3}
+th{background:#1f3fa0;color:#fff;font-family:var(--hd);font-size:18px}
+td:first-child{font-weight:700;white-space:nowrap}
+.ach{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.badge{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:10px;box-shadow:0 3px 0 rgba(0,0,0,.12);filter:grayscale(1);opacity:.55}
+.badge.got{filter:none;opacity:1}
+.badge svg{width:44px;height:44px}
+.badge span{display:block;font-size:14px}
+.tri{height:10px;background:linear-gradient(90deg,#1f3fa0 0 33.3%,#fff 0 66.6%,#d62839 0);border-radius:5px;box-shadow:0 0 0 1px #ccc}
+.dots{flex:1;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.dots button{min-height:0;width:11px;height:11px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.3);transition:transform .3s,background-color .3s}
+.dots button.cur{background:#f3d27a;transform:scale(1.45)}
+.arr{width:52px;border-radius:12px;border:2px solid #f3d27a;background:transparent;color:#fff;font-size:20px;flex:none}
+.gov{display:grid;gap:8px;justify-items:center;background:color-mix(in srgb,var(--bg) 70%,#000);border:3px solid var(--gold);border-radius:16px;padding:16px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+.node{width:100%;background:var(--card);color:var(--cink);border:3px solid transparent;border-radius:12px;padding:8px 12px;display:grid;justify-items:center;box-shadow:0 4px 0 rgba(0,0,0,.3);transition:transform .15s}
+.node:hover{transform:translateY(-2px)}
+.node b{font-family:var(--hd);font-size:20px;line-height:1.1}
+.node span{font-size:14px;opacity:.75}
+.node.seen{border-color:var(--gold)}
+.node.cur{border-color:var(--acc)}
+.up{font-size:14px;opacity:.85;text-align:center}
+.parl{display:flex;height:30px;border-radius:8px;overflow:hidden;gap:2px}
+.parl i{display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:14px}
+.band{display:flex;border-radius:12px;overflow:hidden;gap:2px;min-height:76px}
+.band>div{display:grid;align-content:center;padding:8px 10px;color:#fff;min-width:0;overflow:hidden}
+.band b{font-family:var(--hd);font-size:17px;line-height:1.1}
+.band span{font-size:13px;opacity:.85}
+@media(max-width:600px){.band{flex-direction:column}.band>div{flex:none!important}}
+.qbar{height:12px;border-radius:6px;background:#e3ded3;overflow:hidden}
+.qbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1f3fa0,#d62839);transition:width .5s}
+.stars{font-size:44px;color:#e8b04a;letter-spacing:4px;line-height:1}
+#quiz .opt{box-shadow:0 3px 0 rgba(0,0,0,.15);border-color:#e3ded3}
+#quiz .opt.ok{border-color:#23854a;background:#e9f6ee}
+#quiz .opt.no{border-color:#c62f3a;background:#fbecec;opacity:1}
+.s.on .rise{animation:up .6s both;animation-delay:calc(var(--d,0)*110ms)}
+.wave{animation:wave 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:left center}
+.drift{animation:drift 16s linear infinite alternate}
+.bob{animation:bob 3s ease-in-out infinite}
+.bal{cursor:pointer;transition:transform 5s cubic-bezier(.5,0,.8,.4)}
+.bal.fly{transform:translate(340px,-320px) scale(.35)}
+.flick{animation:flick .22s infinite alternate;transform-box:fill-box;transform-origin:center bottom}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes stamp{from{transform:rotate(-4deg) scale(2.2);opacity:0}to{transform:rotate(-4deg) scale(1);opacity:1}}
+@keyframes wave{50%{transform:skewY(6deg) scaleX(.93)}}
+@keyframes drift{to{transform:translateX(50px)}}
+@keyframes bob{50%{transform:translateY(-9px)}}
+@keyframes flick{to{transform:scaleY(.75) scaleX(1.15)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){body{font-size:16px}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid #e3ded3}.stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;border:0;padding:3px 10px;white-space:normal}.stack td::before{content:attr(data-l);font-weight:700;opacity:.65}.mrow{grid-template-columns:7.5em minmax(0,1fr) 3em}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body data-era="0">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="owl" viewBox="0 0 72 72"><path d="M10 18 Q36 -4 62 18 Q36 11 10 18Z" fill="#1b1c2a"/><circle cx="50" cy="13" r="4" fill="#e63946"/><circle cx="50" cy="13" r="2.4" fill="#fff"/><circle cx="50" cy="13" r="1.2" fill="#1f3fa0"/><circle cx="36" cy="42" r="27" fill="#8b5e3c"/><circle cx="36" cy="49" r="17" fill="#e0bf96"/><circle cx="25" cy="35" r="10" fill="#fff"/><circle cx="47" cy="35" r="10" fill="#fff"/><circle cx="26.5" cy="36" r="4.6" fill="#1b1c2a"/><circle cx="45.5" cy="36" r="4.6" fill="#1b1c2a"/><circle cx="28" cy="34.5" r="1.4" fill="#fff"/><circle cx="47" cy="34.5" r="1.4" fill="#fff"/><path d="M32 43 L40 43 L36 50Z" fill="#f2a541"/><circle cx="24" cy="36" r="13" fill="none" stroke="#c9a227" stroke-width="1.6"/><circle cx="48" cy="36" r="13" fill="none" stroke="#c9a227" stroke-width="1.6"/></symbol>
+  <symbol id="medal" viewBox="0 0 44 44"><path d="M12 2 L20 18 L24 18 L16 2Z" fill="#1f3fa0"/><path d="M32 2 L24 18 L20 18 L28 2Z" fill="#d62839"/><circle cx="22" cy="28" r="13" fill="#e8b04a"/><circle cx="22" cy="28" r="9" fill="#f6d27e"/><path d="M22 21 l2.2 4.6 5 .6 -3.7 3.4 1 5 -4.5 -2.5 -4.5 2.5 1 -5 -3.7 -3.4 5 -.6Z" fill="#b5801b"/></symbol>
+  <symbol id="pp" viewBox="0 0 10 16"><circle cx="5" cy="3.5" r="3" fill="currentColor"/><path d="M1 16 Q1 7.5 5 7.5 Q9 7.5 9 16Z" fill="currentColor"/></symbol>
+  <symbol id="cockade" viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="#1f3fa0"/><circle cx="15" cy="15" r="9.5" fill="#fff"/><circle cx="15" cy="15" r="5" fill="#e63946"/></symbol>
+</svg>
+
+<header class="hud">
+  <svg width="30" height="30" aria-hidden="true"><use href="#cockade"/></svg>
+  <div class="era" id="era">Початок гри</div>
+  <div class="yr" id="yr">1789</div>
+  <div class="sc" title="Очки знань"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8Z" fill="#f3d27a"/></svg><span id="score">0</span></div>
+  <div class="turn" id="turn">Хід 1</div>
+</header>
+
+<main id="deck">
+
+<!-- 0 -->
+<section class="s" data-era="0" data-year="1789" id="start">
+  <div class="in">
+    <h1 class="rise">Франція: три спроби республіки</h1>
+    <p class="lead rise" style="--d:1">Гра-презентація про те, як французи тричі прогнали королів і імператорів. Пройди три рівні, натискай на картки й малюнки, шукай причини та наслідки і збирай очки знань.</p>
+    <div class="eras rise" style="--d:2">
+      <button class="eratile" data-go="e1"><div class="scene" data-scene="bastille"></div><b>1792</b><span>Рівень 1. Перша республіка</span></button>
+      <button class="eratile" data-go="e2"><div class="scene" data-scene="barricade"></div><b>1848</b><span>Рівень 2. Друга республіка</span></button>
+      <button class="eratile" data-go="e3"><div class="scene" data-scene="eiffel"></div><b>1870</b><span>Рівень 3. Третя республіка</span></button>
+    </div>
+    <button class="btn rise" style="--d:3" data-next>Почати гру ▶</button>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="s" data-era="0" data-year="?" id="what">
+  <div class="in">
+    <h2 class="rise">Що таке республіка?</h2>
+    <p class="lead rise" style="--d:1">Спершу розберемося з правилами гри. Натисни на корону, а потім на скриньку для голосування.</p>
+    <div class="picks rise" style="--d:2">
+      <button class="pick" data-what="m"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M10 75 L4 20 L32 45 L60 8 L88 45 L116 20 L110 75Z" fill="#e8b04a"/><path d="M60 8 L88 45 L116 20 L110 75 L60 75Z" fill="#000" opacity=".12"/><rect x="10" y="72" width="100" height="14" rx="3" fill="#c48a1c"/><circle cx="60" cy="52" r="7" fill="#e63946"/><circle cx="32" cy="58" r="5" fill="#1f3fa0"/><circle cx="88" cy="58" r="5" fill="#1f3fa0"/></svg>Монархія</button>
+      <button class="pick" data-what="r"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="22" y="30" width="76" height="56" rx="4" fill="#1f3fa0"/><rect x="72" y="30" width="26" height="56" fill="#000" opacity=".15"/><rect x="40" y="36" width="40" height="5" rx="2" fill="#0b1a4a"/><path d="M44 4 L78 8 L74 38 L40 34Z" fill="#fff" stroke="#999"/><path d="M50 16 l6 6 12 -12" stroke="#e63946" stroke-width="4" fill="none"/></svg>Республіка</button>
+    </div>
+    <div class="card rise" style="--d:3" id="whatout" aria-live="polite"><p>Обери одну з карток угорі.</p></div>
+    <div class="card rise" style="--d:4"><h3>Як грати</h3><p>Гортай стрілками ← → на клавіатурі або кнопками внизу. Клікай на картки, події на мапі часу і навіть на предмети на малюнках. За кожне відкриття отримуєш очки знань, а за найкращі ходи — досягнення.</p></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="s" data-era="1" data-year="1789" id="e1">
+  <div class="in">
+    <div class="scene rise" data-scene="bastille"></div>
+    <div class="row">
+      <div class="big rise" style="--d:1">1789</div>
+      <div class="rise" style="--d:2"><h2>Рівень 1. Перша республіка</h2></div>
+    </div>
+    <p class="lead rise" style="--d:3">Франція — одна з найбагатших країн Європи. Але звичайні люди голодують, а король Людовик XVI живе в розкішному Версалі. Що піде не так?</p>
+    <button class="btn rise" style="--d:4" data-next>Шукати причини ▶</button>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="s" data-era="1" data-year="1789">
+  <div class="in">
+    <h2 class="rise">Причини: чому люди розлютилися?</h2>
+    <div class="two">
+      <div class="card rise" style="--d:1">
+        <h3>Стан королівства</h3>
+        <div class="mrow" data-m="kazna"><span>Казна короля</span><div class="track"><i style="width:60%;--c:#c48a1c"></i></div><b>60%</b></div>
+        <div class="mrow" data-m="khlib"><span>Хліб у коморах</span><div class="track"><i style="width:70%;--c:#a0702a"></i></div><b>70%</b></div>
+        <div class="mrow" data-m="sprav"><span>Справедливість</span><div class="track"><i style="width:45%;--c:#1f3fa0"></i></div><b>45%</b></div>
+        <div class="mrow" data-m="anger"><span>Гнів народу</span><div class="track"><i style="width:10%;--c:#e63946"></i></div><b>10%</b></div>
+        <p class="hint">Відкрий усі три причини і подивись, що станеться зі шкалами.</p>
+      </div>
+      <div class="grid rise" style="--d:2">
+        <button class="tap cause" data-hit="kazna" data-to="5"><h3>Порожня казна</h3><span class="hint">Натисни, щоб дізнатися</span><p class="more">Король витрачав гроші на війни (навіть допоміг американцям воювати з Британією) і на розкішний Версаль. Боргів стало так багато, що майже половина податків ішла на їх сплату.</p></button>
+        <button class="tap cause" data-hit="khlib" data-to="8"><h3>Дорогий хліб</h3><span class="hint">Натисни, щоб дізнатися</span><p class="more">У 1788 році град знищив урожай. Буханець хліба коштував майже всю денну зарплату робітника.</p></button>
+        <button class="tap cause" data-hit="sprav" data-to="5"><h3>Нечесні правила</h3><span class="hint">Натисни, щоб дізнатися</span><p class="more">Суспільство ділилося на три «стани». Священники й дворяни майже не платили податків, а платили всі інші — 97% людей. Наче гра, де 3% гравців мають чит-коди.</p></button>
+      </div>
+    </div>
+    <div class="card unlock">
+      <h3>Гнів народу на максимумі!</h3>
+      <p>Король скликає збори, щоб знайти гроші, але третій стан вимагає справедливих правил. Починається революція.</p>
+      <button class="btn" data-next>Розпочати революцію ▶</button>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="s" data-era="1" data-year="1792">
+  <div class="in">
+    <h2 class="rise">Як упала монархія</h2>
+    <p class="lead rise" style="--d:1">Пройди шлях від Бастилії до республіки. Натискай на події по черзі.</p>
+    <div class="route rise" style="--d:2">
+      <svg class="token" viewBox="0 0 30 30" aria-hidden="true"><use href="#cockade"/></svg>
+      <button class="stop" data-n="0"><span class="dot">1</span>Бастилія</button>
+      <button class="stop" data-n="1"><span class="dot">2</span>Втеча</button>
+      <button class="stop" data-n="2"><span class="dot">3</span>Війна</button>
+      <button class="stop" data-n="3"><span class="dot">4</span>Палац</button>
+      <button class="stop" data-n="4"><span class="dot">5</span>Республіка</button>
+    </div>
+    <div class="card tlout rise" style="--d:3" aria-live="polite"><h3>Готовий?</h3><p>Почни з першої події: штурму Бастилії.</p></div>
+    <div class="card unlock done"><h3>Рівень 1 пройдено: Франція — республіка!</h3><p>А тепер подивимось, що з цього вийшло: добре і погане.</p><button class="btn" data-next>До наслідків ▶</button></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="s" data-era="1" data-year="1793">
+  <div class="in">
+    <h2 class="rise">Наслідки: плюси і мінуси</h2>
+    <p class="lead rise" style="--d:1">Переверни кожну картку.</p>
+    <div class="grid rise" style="--d:2">
+      <button class="flip plus"><div class="f"><span class="sign">+</span><h3>Права людини</h3><span class="hint">Перевернути</span></div><div class="b"><p>Декларація 1789 року: люди народжуються вільними і рівними у правах. Звідси девіз «Свобода, Рівність, Братерство».</p></div></button>
+      <button class="flip plus"><div class="f"><span class="sign">+</span><h3>Кінець чит-кодів</h3><span class="hint">Перевернути</span></div><div class="b"><p>Дворяни і священники втратили свої привілеї. Податки тепер мали платити всі.</p></div></button>
+      <button class="flip plus"><div class="f"><span class="sign">+</span><h3>Метри і кілограми</h3><span class="hint">Перевернути</span></div><div class="b"><p>Революціонери придумали метричну систему. Сьогодні нею користується майже весь світ, і ти теж на уроках.</p></div></button>
+      <button class="flip minus"><div class="f"><span class="sign">−</span><h3>Терор 1793–1794</h3><span class="hint">Перевернути</span></div><div class="b"><p>Робесп'єр і його прихильники всюди бачили зрадників. Гільйотина стратила тисячі людей: у 1793 році — короля Людовика XVI, а в 1794-му — самого Робесп'єра.</p></div></button>
+      <button class="flip minus"><div class="f"><span class="sign">−</span><h3>Війна з Європою</h3><span class="hint">Перевернути</span></div><div class="b"><p>Сусідні королі боялися, що революція дійде і до них, і пішли на Францію війною. Генерали ставали дедалі сильнішими.</p></div></button>
+    </div>
+    <div class="card rise" style="--d:3"><h3>Знайоме з гри?</h3><p>В Assassin's Creed Unity Арно бігає Парижем саме 1789–1794 років. Там є Бастилія, гільйотина, Робесп'єр і навіть молодий Наполеон. Тепер ти знаєш, чому все навколо у вогні!</p></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="s" data-era="1" data-year="1799">
+  <div class="in">
+    <h2 class="rise">Хід порадника: хто захопить владу?</h2>
+    <div class="card adv rise" style="--d:1"><svg aria-hidden="true"><use href="#owl"/></svg><p><b>Сова-історик:</b> 1799 рік. Люди втомилися від страху, війн і бідності. Вони хочуть, щоб прийшов хтось сильний і навів порядок. Хто це буде?</p></div>
+    <div class="q rise" style="--d:2" data-q="q1">
+      <div class="opts">
+        <button class="opt" data-say="Ні! Робесп'єра самого стратили ще в 1794 році.">Робесп'єр</button>
+        <button class="opt" data-ok="1" data-say="Так! У 1799 році генерал Наполеон зробив переворот, а в 1804-му сам поклав на себе корону імператора.">Генерал Наполеон Бонапарт</button>
+        <button class="opt" data-say="Ні, Людовика XVI стратили в 1793 році. Королі повернуться пізніше, після поразки Наполеона.">Знову король Людовик XVI</button>
+      </div>
+      <p class="fb" aria-live="polite"></p>
+    </div>
+    <div class="stamp">Республіку втрачено<br>1804</div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="s" data-era="m" data-year="1804–1830">
+  <div class="in">
+    <h2 class="rise">Між рівнями: імператори і королі</h2>
+    <p class="lead rise" style="--d:1">Поки республіки немає, Францією правлять інші. Ось що відбувається до наступного рівня.</p>
+    <div class="two">
+      <div class="list rise" style="--d:2">
+        <div class="li"><b>1804</b><p>Наполеон стає імператором. Він виграє багато битв і дає Франції нові закони, які частково діють досі.</p></div>
+        <div class="li"><b>1812</b><p>Похід на Москву закінчується катастрофою: з величезної армії додому повертається лише мала частина.</p></div>
+        <div class="li"><b>1815</b><p>Поразка під Ватерлоо. Наполеона засилають на далекий острів, а до Франції повертаються королі.</p></div>
+        <div class="li"><b>1830</b><p>Липнева революція: за три дні прогнали короля Карла X. Новим королем став Луї-Філіп.</p></div>
+      </div>
+      <div class="grid rise" style="--d:3">
+        <div class="card"><h3>У Civilization V</h3><p>Францією там керує саме Наполеон. Тепер ти знаєш, звідки він узявся.</p></div>
+        <div class="card"><h3>Барикади 1832</h3><p>У Парижі знову будують барикади. Про них пізніше напише Віктор Гюго в романі «Знедолені».</p></div>
+      </div>
+    </div>
+    <button class="btn rise" style="--d:4" data-next>До рівня 2 ▶</button>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="s" data-era="2" data-year="1848" id="e2">
+  <div class="in">
+    <div class="scene rise" data-scene="barricade"></div>
+    <div class="row">
+      <div class="big rise" style="--d:1">1848</div>
+      <div class="rise" style="--d:2"><h2>Рівень 2. Друга республіка</h2></div>
+    </div>
+    <p class="lead rise" style="--d:3">Король Луї-Філіп ходив вулицями з парасолькою, як звичайний заможний городянин. Але правив він для багатих, а бідні ставали ще біднішими.</p>
+    <button class="btn rise" style="--d:4" data-next>Шукати причини ▶</button>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="s" data-era="2" data-year="1847">
+  <div class="in">
+    <h2 class="rise">Причини: хто має право голосу?</h2>
+    <div class="two">
+      <div class="card rise" style="--d:1">
+        <p>Кожна фігурка — один зі 100 дорослих французьких чоловіків. Перемикай роки.</p>
+        <div class="segs"><button class="seg sel" data-y="1847">1847</button><button class="seg" data-y="1848">1848</button></div>
+        <div class="crowd" id="crowd" style="color:#2a1512"></div>
+        <p id="crowdcap" aria-live="polite"><b>1847:</b> голосують лише 3 зі 100, найбагатші.</p>
+      </div>
+      <div class="grid rise" style="--d:2">
+        <button class="tap"><h3>Король багатіїв</h3><span class="hint">Натисни</span><p class="more">Голосувати могли лише ті, хто платив великі податки. Усі інші не мали жодного слова.</p></button>
+        <button class="tap"><h3>Голод 1846–1847</h3><span class="hint">Натисни</span><p class="more">Неврожай картоплі й пшениці. Хліб дорожчає, фабрики закриваються, люди втрачають роботу.</p></button>
+        <button class="tap"><h3>Мітинги заборонено</h3><span class="hint">Натисни</span><p class="more">Збиратися і говорити про політику не можна. Тож люди вигадали хитрість. Яку? Дивись далі!</p></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="s" data-era="2" data-year="1848">
+  <div class="in">
+    <h2 class="rise">Як банкет став барикадою</h2>
+    <p class="lead rise" style="--d:1">Мітинги були заборонені, тож люди влаштовували «банкети»: начебто святковий обід, а насправді мітинг із промовами. А якщо заборонити і банкет?</p>
+    <div class="stage rise" style="--d:2" id="stage"><div class="b1" data-scene="table"></div><div class="b2" data-scene="barricade"></div></div>
+    <button class="btn rise" style="--d:3" id="banq">Уряд забороняє банкет!</button>
+    <div class="grid after">
+      <div class="card"><h3>22 лютого 1848</h3><p>Банкет заборонено. Розлючені люди виходять на вулиці.</p></div>
+      <div class="card"><h3>Ніч на 23 лютого</h3><p>Париж вкривається сотнями барикад із бруківки, бочок і возів.</p></div>
+      <div class="card"><h3>24 лютого</h3><p>Король зрікається трону і тікає до Англії під іменем «містер Сміт». Франція знову республіка!</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="s" data-era="2" data-year="1848">
+  <div class="in">
+    <h2 class="rise">Наслідки: плюси і мінуси</h2>
+    <div class="grid rise" style="--d:1">
+      <button class="flip plus"><div class="f"><span class="sign">+</span><h3>Голос для всіх чоловіків</h3><span class="hint">Перевернути</span></div><div class="b"><p>Виборців стало не 250 тисяч, а близько 9 мільйонів! Жінкам довелося чекати аж до 1944 року.</p></div></button>
+      <button class="flip plus"><div class="f"><span class="sign">+</span><h3>Кінець рабства</h3><span class="hint">Перевернути</span></div><div class="b"><p>У квітні 1848 року республіка заборонила рабство в усіх французьких колоніях.</p></div></button>
+      <button class="flip plus"><div class="f"><span class="sign">+</span><h3>Коротший робочий день</h3><span class="hint">Перевернути</span></div><div class="b"><p>Тимчасовий уряд скоротив робочий день до 10–11 годин і відкрив національні майстерні, де безробітні отримували роботу.</p></div></button>
+      <button class="flip plus"><div class="f"><span class="sign">+</span><h3>Весна народів</h3><span class="hint">Перевернути</span></div><div class="b"><p>Слідом за Парижем повстали Відень, Берлін, Мілан, Будапешт. Революції прокотилися майже всією Європою.</p></div></button>
+      <button class="flip minus"><div class="f"><span class="sign">−</span><h3>Податки +45%</h3><span class="hint">Перевернути</span></div><div class="b"><p>Щоб заплатити за реформи, уряд підняв прямі податки на 45%. Селяни розлютилися на республіку.</p></div></button>
+      <button class="flip minus"><div class="f"><span class="sign">−</span><h3>Червневі дні</h3><span class="hint">Перевернути</span></div><div class="b"><p>Уряд закрив майстерні для безробітних. Робітники повстали, а генерал Кавеньяк отримав усю владу і жорстоко придушив повстання.</p></div></button>
+      <button class="flip minus"><div class="f"><span class="sign">−</span><h3>Племінник Наполеона</h3><span class="hint">Перевернути</span></div><div class="b"><p>На перших виборах президента переміг Луї-Наполеон Бонапарт. Багато хто голосував просто за знайоме прізвище.</p></div></button>
+    </div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="s" data-era="2" data-year="1851">
+  <div class="in">
+    <h2 class="rise">Хід порадника: що зробить президент?</h2>
+    <div class="card adv rise" style="--d:1"><svg aria-hidden="true"><use href="#owl"/></svg><p><b>Сова-історик:</b> закон каже, що президент править 4 роки і не може обиратися вдруге. Термін Луї-Наполеона закінчується. Як він вчинить?</p></div>
+    <div class="q rise" style="--d:2" data-q="q2">
+      <div class="opts">
+        <button class="opt" data-say="Ні. Він зовсім не хотів віддавати владу.">Чесно піде у відставку</button>
+        <button class="opt" data-say="Він справді спробував у 1851 році, але парламент відмовив. А що тоді?">Попросить парламент змінити закон</button>
+        <button class="opt" data-ok="1" data-say="Так. 2 грудня 1851 року він зробив переворот, а через рік оголосив себе імператором Наполеоном III. Наче віддати адмінку на сервері не тому гравцеві!">Захопить владу силою</button>
+      </div>
+      <p class="fb" aria-live="polite"></p>
+    </div>
+    <div class="stamp">Республіку втрачено<br>1852</div>
+    <div class="card rise" style="--d:3"><h3>Урок рівня</h3><p>Вибори важливі, але потрібні ще й правила, які не дадуть переможцю стати королем.</p></div>
+  </div>
+</section>
+
+<!-- 12b -->
+<section class="s" data-era="m" data-year="1852–1870">
+  <div class="in">
+    <h2 class="rise">Між рівнями: Друга імперія</h2>
+    <p class="lead rise" style="--d:1">2 грудня 1852 року Луї Бонапарт стає імператором Наполеоном III. Як працює його імперія? Натисни на кожну картку.</p>
+    <div class="grid rise" style="--d:2">
+      <button class="tap"><h3>Влада</h3><span class="hint">Натисни</span><p class="more">Уся влада в руках імператора. Парламент є, але майже нічого не вирішує.</p></button>
+      <button class="tap"><h3>Режим</h3><span class="hint">Натисни</span><p class="more">Незгодних лякають поліцією і військом, а іншим роблять поступки, щоб вони мовчали. Таку політику називають бонапартизмом.</p></button>
+      <button class="tap"><h3>Опора</h3><span class="hint">Натисни</span><p class="more">Імператора підтримують католицька церква і найбагатші підприємці та банкіри.</p></button>
+      <button class="tap"><h3>Війни</h3><span class="hint">Натисни</span><p class="more">Франція воює далеко від дому: у Криму, Китаї, В'єтнамі і навіть у Мексиці. Наполеон III мріє про славу свого дядька.</p></button>
+    </div>
+    <button class="btn rise" style="--d:3" data-next>До рівня 3 ▶</button>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="s" data-era="3" data-year="1870" id="e3">
+  <div class="in">
+    <div class="scene rise" data-scene="siege"></div>
+    <div class="row">
+      <div class="big rise" style="--d:1">1870</div>
+      <div class="rise" style="--d:2"><h2>Рівень 3. Третя республіка</h2></div>
+    </div>
+    <p class="lead rise" style="--d:3">Наполеон III вирішив показати силу і почав війну з Пруссією. Це була його остання помилка. Відкривай картки по черзі.</p>
+    <div class="grid rise" style="--d:4">
+      <button class="tap"><h3>Причина: Пруссія росте</h3><span class="hint">Натисни</span><p class="more">Пруссія збирала німецькі землі в одну державу і хотіла забрати Ельзас і Лотарингію. А Франція не хотіла мати поруч сильну об'єднану Німеччину.</p></button>
+      <button class="tap"><h3>Привід: хитрість Бісмарка</h3><span class="hint">Натисни</span><p class="more">Прусський канцлер Бісмарк навмисно розпалив суперечку про те, хто сяде на іспанський трон. 19 липня 1870 року ображена Франція оголосила Пруссії війну.</p></button>
+      <button class="tap"><h3>Седан, 2 вересня</h3><span class="hint">Натисни</span><p class="more">Французька армія оточена. Сам імператор потрапляє в полон!</p></button>
+      <button class="tap"><h3>Париж, 4 вересня</h3><span class="hint">Натисни</span><p class="more">Дізнавшись про полон імператора, парижани проголошують республіку. Утретє, і без жодного пострілу.</p></button>
+      <div class="card"><h3>Втеча з оточення</h3><p>Німці оточили Париж. Як вибратися? Натисни на повітряну кулю на малюнку або на кнопку.</p><button class="btn" data-bal>Запустити кулю</button><p class="balout">7 жовтня 1870 року міністр Леон Гамбетта вилетів з оточеного Парижа на кулі «Арман Барбес», щоб зібрати нову армію. За час облоги з міста вилетіли десятки куль з людьми й листами.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="s" data-era="3" data-year="1871">
+  <div class="in">
+    <h2 class="rise">Облога і поразка</h2>
+    <div class="two">
+      <div class="menu rise" style="--d:1">
+        <h3>Ресторан Вуазен</h3>
+        <i>Різдво 1870 року, Париж в облозі. Справжні страви з меню:</i>
+        <ul><li>Консоме зі слона</li><li>Верблюд, засмажений по-англійськи</li><li>Терин з антилопи з трюфелями</li><li>Кіт із гарніром зі щурів</li></ul>
+        <i>Їжі не було, тож з'їли навіть слонів Кастора і Поллукса з міського зоопарку.</i>
+      </div>
+      <div class="grid rise" style="--d:2">
+        <button class="tap"><h3>Образа у Версалі</h3><span class="hint">Натисни</span><p class="more">18 січня 1871 року Німеччина об'єдналася в імперію, і її кайзера проголосили просто у Версалі, в Дзеркальній залі палацу французьких королів. За мирним договором 1871 року Франція заплатила Німеччині 5 мільярдів франків і віддала Ельзас і Лотарингію. Ця образа ще довго отруюватиме відносини в Європі.</p></button>
+        <button class="tap"><h3>Паризька комуна</h3><span class="hint">Натисни</span><p class="more">18 березня 1871 року парижани, розлючені принизливим миром, повстали, а 28 березня проголосили Комуну — власний уряд міста. Комуна озброїла народ, відокремила церкву від держави, ввела 10-годинний робочий день і дала права жінкам. Але 21–28 травня урядові війська захопили Париж; ці дні назвали «Кривавим тижнем».</p></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="s" data-era="3" data-year="1875">
+  <div class="in">
+    <h2 class="rise">Король чи республіка?</h2>
+    <p class="lead rise" style="--d:1">Після війни більшість депутатів хотіли повернути короля! Претендент на трон, граф Шамбор, поставив одну умову щодо прапора. Який прапор обрали б французи?</p>
+    <div class="flags rise" style="--d:2">
+      <button class="flagopt" data-say="Саме цього хотів граф Шамбор. Але французи вже 80 років жили під триколором і відмовилися. Короля так і не покликали."><svg viewBox="0 0 120 80" aria-hidden="true"><rect width="120" height="80" fill="#fff"/><g fill="#d4a72c"><path d="M60 22 q-6 10 0 22 q6-12 0-22Z M60 34 q-12-6-16 6 q8-2 16-2Z M60 34 q12-6 16 6 q-8-2-16-2Z"/><rect x="50" y="44" width="20" height="4"/><path d="M30 48 q-4 7 0 15 q4-8 0-15Z M30 56 q-8-4-11 4 q5-1 11-1Z M30 56 q8-4 11 4 q-5-1-11-1Z"/><path d="M90 48 q-4 7 0 15 q4-8 0-15Z M90 56 q-8-4-11 4 q5-1 11-1Z M90 56 q8-4 11 4 q-5-1-11-1Z"/></g></svg>Білий з ліліями</button>
+      <button class="flagopt" data-ok="1" data-say="Так! Французи не захотіли міняти свій прапор. Через цю суперечку король так і не повернувся."><svg viewBox="0 0 120 80" aria-hidden="true"><rect width="40" height="80" fill="#1f3fa0"/><rect x="40" width="40" height="80" fill="#fff"/><rect x="80" width="40" height="80" fill="#e63946"/></svg>Синьо-біло-червоний</button>
+    </div>
+    <p class="fb flagfb" aria-live="polite"></p>
+    <div class="card rise" style="--d:3">
+      <h3>30 січня 1875 року: голосування за закон, що закріпить республіку</h3>
+      <div class="vrow" id="vy"><span>За республіку</span><div class="track"><i style="width:0;--c:#23854a"></i></div><b>0</b></div>
+      <div class="vrow" id="vn"><span>Проти</span><div class="track"><i style="width:0;--c:#c62f3a"></i></div><b>0</b></div>
+      <button class="btn" id="count">Порахувати голоси</button>
+      <p class="result"><b>Перевага — ОДИН голос!</b> Як матч, виграний на останній секунді.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 15b -->
+<section class="s" data-era="3" data-year="1875">
+  <div class="in">
+    <h2 class="rise">Як працює Третя республіка</h2>
+    <p class="lead rise" style="--d:1">Конституція 1875 року — це правила гри. Натисни на кожну частину схеми, щоб дізнатися, хто кого обирає.</p>
+    <div class="two">
+      <div class="gov rise" style="--d:2">
+        <button class="node" data-c="pres"><b>Президент</b><span>7 років</span></button>
+        <span class="up">↑ обирають обидві палати</span>
+        <button class="node" data-c="gov"><b>Уряд (міністри)</b><span>відповідає перед парламентом</span></button>
+        <div class="pair"><button class="node" data-c="sen"><b>Сенат</b><span>9 років</span></button><button class="node" data-c="dep"><b>Палата депутатів</b><span>4 роки</span></button></div>
+        <span class="up">↑ голосують</span>
+        <button class="node" data-c="vot"><b>Виборці</b><span>чоловіки від 21 року</span></button>
+      </div>
+      <div class="grid" style="grid-template-columns:minmax(0,1fr)">
+        <div class="card rise" style="--d:3" id="govout" aria-live="polite"><h3>Схема влади</h3><p>Почни знизу: з виборців. Саме з них починається вся влада в республіці.</p></div>
+        <div class="card rise" style="--d:4">
+          <h3>Перші вибори: хто переміг?</h3>
+          <div class="parl"><i style="flex:393;background:#1f3fa0">393</i><i style="flex:76;background:#c62f3a">76</i><i style="flex:64;background:#8a8a8a">64</i></div>
+          <p>З 533 депутатів 393 (74%) — республіканці. 76 — бонапартисти, які хотіли повернути імперію. 64 — монархісти, що мріяли про короля. Цього разу республіка перемогла впевнено.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="s" data-era="3" data-year="1889">
+  <div class="in">
+    <div class="scene rise" data-scene="eiffel"></div>
+    <h2 class="rise" style="--d:1">Наслідки: республіка, яка вистояла</h2>
+    <p class="lead rise" style="--d:2">Третя республіка протрималась 70 років, найдовше з усіх, аж до 1940 року.</p>
+    <div class="grid rise" style="--d:3">
+      <button class="flip plus"><div class="f"><span class="sign">+</span><h3>Школи для всіх</h3><span class="hint">Перевернути</span></div><div class="b"><p>1881–1882 роки: школа стала безкоштовною й обов'язковою для всіх дітей від 6 до 13 років.</p></div></button>
+      <button class="flip plus"><div class="f"><span class="sign">+</span><h3>Марсельєза і 14 липня</h3><span class="hint">Перевернути</span></div><div class="b"><p>Пісня революції з 1879 року стала гімном Франції, а день штурму Бастилії з 1880-го — головним святом.</p></div></button>
+      <button class="flip plus"><div class="f"><span class="sign">+</span><h3>Ейфелева вежа</h3><span class="hint">Перевернути</span></div><div class="b"><p>Збудована 1889 року до Всесвітньої виставки, на сторіччя революції. Тоді це була найвища споруда у світі.</p></div></button>
+      <button class="flip plus"><div class="f"><span class="sign">+</span><h3>Статуя Свободи</h3><span class="hint">Перевернути</span></div><div class="b"><p>1886 року Франція подарувала її США як знак дружби двох республік.</p></div></button>
+      <button class="flip plus"><div class="f"><span class="sign">+</span><h3>Сильна економіка</h3><span class="hint">Перевернути</span></div><div class="b"><p>Франція посіла четверте місце у світі за промисловим виробництвом, а французькі банки позичали гроші всьому світу.</p></div></button>
+      <button class="flip minus"><div class="f"><span class="sign">−</span><h3>Кінець у 1940</h3><span class="hint">Перевернути</span></div><div class="b"><p>У Другій світовій війні Німеччина захопила Францію, і Третя республіка зникла.</p></div></button>
+    </div>
+  </div>
+</section>
+
+<!-- 16b -->
+<section class="s" data-era="3" data-year="1889–1906">
+  <div class="in">
+    <h2 class="rise">Випробування для республіки</h2>
+    <p class="lead rise" style="--d:1">Республіка вистояла, але її тричі добряче трусило. Переверни картки, щоб дізнатися, які «боси» їй трапилися.</p>
+    <div class="grid rise" style="--d:2">
+      <button class="flip minus"><div class="f"><span class="sign">1889</span><h3>Генерал Буланже</h3><span class="hint">Перевернути</span></div><div class="b"><p>Популярний генерал обіцяв помститися Німеччині, і натовп кликав його захопити владу. Він не наважився і втік з країни. Спробу диктатури зупинено!</p></div></button>
+      <button class="flip minus"><div class="f"><span class="sign">1892</span><h3>Панамський скандал</h3><span class="hint">Перевернути</span></div><div class="b"><p>Компанія, що будувала Панамський канал, збанкрутувала. З'ясувалося, що понад 100 депутатів і міністрів брали від неї хабарі.</p></div></button>
+      <button class="flip minus"><div class="f"><span class="sign">1894</span><h3>Справа Дрейфуса</h3><span class="hint">Перевернути</span></div><div class="b"><p>Офіцера Альфреда Дрейфуса несправедливо звинуватили у шпигунстві за Німеччину, підробивши докази. Уся країна розкололася на два табори. Лише 1906 року його повністю виправдали.</p></div></button>
+    </div>
+    <div class="card rise" style="--d:3"><h3>Чому це важливо</h3><p>У монархії такі скандали просто приховали б. У республіці про них писали газети, люди сперечалися, і зрештою правда перемогла. Свобода друку — одна з «суперсил» республіки.</p></div>
+  </div>
+</section>
+
+<!-- 16c -->
+<section class="s" data-era="3" data-year="1893–1913">
+  <div class="in">
+    <h2 class="rise">Колонії і нові союзники</h2>
+    <div class="two">
+      <div class="grid rise" style="--d:1;grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div class="card"><div class="big" style="font-size:clamp(44px,7vw,72px)">×19</div><p>настільки зросла територія французьких колоній</p></div>
+        <div class="card"><div class="big" style="font-size:clamp(44px,7vw,72px)">2</div><p>місце у світі за розміром колоній, після Великої Британії</p></div>
+      </div>
+      <div class="card rise" style="--d:2">
+        <h3>Як утворилася Антанта</h3>
+        <p>Франція боялася Німеччини і шукала друзів. Натискай на роки.</p>
+        <div class="segs" style="margin-top:6px"><button class="seg ent" data-e="0">1893</button><button class="seg ent" data-e="1">1904</button><button class="seg ent" data-e="2">1907</button></div>
+        <p id="entout" aria-live="polite" style="min-height:4.6em">Обери рік.</p>
+      </div>
+    </div>
+    <div class="card adv rise" style="--d:3"><svg aria-hidden="true"><use href="#owl"/></svg><p><b>Сова-історик:</b> Раймон Пуанкаре став президентом у 1913 році. Він зміцнював Антанту і продовжив військову службу до трьох років. Франція готувалася до великої війни, яка почнеться 1914 року.</p></div>
+    <button class="btn rise" style="--d:4" data-next>До фіналу ▶</button>
+  </div>
+</section>
+
+<!-- 17 -->
+<section class="s" data-era="4" data-year="Сьогодні" id="fin">
+  <div class="in">
+    <div class="tri"></div>
+    <h2>Усі рівні пройдено!</h2>
+    <p class="lead">Ось уся гра на одній сторінці. Повтори її, а потім переходь до фінального тесту.</p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Республіка</th><th>Чому з'явилася</th><th>Що дала</th><th>Чим закінчилася</th></tr></thead>
+        <tbody>
+          <tr><td>Перша, 1792</td><td>Борги, дорогий хліб, нечесні податки</td><td>Права людини, рівність, метри</td><td>Терор, потім імператор Наполеон (1804)</td></tr>
+          <tr><td>Друга, 1848</td><td>Голосували лише багаті, голод</td><td>Вибори для всіх чоловіків, кінець рабства</td><td>Президент став імператором (1852)</td></tr>
+          <tr><td>Третя, 1870</td><td>Імператор програв війну</td><td>Школи для всіх, свобода друку, 70 років стабільності</td><td>Поразка у Другій світовій (1940)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Хто правив Францією, 1848–1940</h3>
+    <div class="band">
+      <div style="flex:4;background:#741d24"><b>Друга республіка</b><span>1848–1852</span></div>
+      <div style="flex:18;background:#33214f"><b>Друга імперія</b><span>1852–1870</span></div>
+      <div style="flex:70;background:#0f4d3f"><b>Третя республіка</b><span>1870–1940 (навесні 1871 — Паризька комуна)</span></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Головна думка</h3><p>Республіка з'являлася, коли влада ставала несправедливою або слабкою. А гинула тоді, коли люди обирали «сильного героя» замість чесних правил.</p></div>
+      <div class="card"><h3>Питання до тебе</h3><p>Як думаєш, чому люди так легко довірилися Наполеону і його племіннику, хоча самі щойно позбулися короля?</p></div>
+      <div class="card"><h3>Бонус</h3><p>Зараз у Франції П'ята республіка, з 1958 року. А Четверта існувала з 1946 по 1958 рік, але це вже інша гра.</p></div>
+    </div>
+    <button class="btn" data-next>До тесту ▶</button>
+  </div>
+</section>
+
+<!-- 18 -->
+<section class="s" data-era="4" data-year="Тест" id="quiz">
+  <div class="in">
+    <div class="tri"></div>
+    <h2>Фінальний тест</h2>
+    <div class="qbar"><i id="qprog"></i></div>
+    <div class="card" id="qbox">
+      <p class="hint" id="qnum"></p>
+      <h3 id="qtext"></h3>
+      <div class="opts" id="qopts"></div>
+      <p class="fb" id="qfb" aria-live="polite"></p>
+      <button class="btn" id="qnext" hidden>Далі ▶</button>
+    </div>
+    <div class="card" id="qres" hidden>
+      <div class="stars" id="qstars"></div>
+      <h3 id="qscore"></h3>
+      <p id="qmsg"></p>
+      <p>Очки знань за всю гру: <b id="fscore">0</b>. Досягнень відкрито: <b id="fach">0</b> з <b id="fall">0</b>.</p>
+      <div class="segs"><button class="btn" id="qagain">Пройти тест ще раз</button><button class="seg" data-go="start">На початок гри</button></div>
+    </div>
+    <h3>Досягнення</h3>
+    <div class="ach" id="ach"></div>
+  </div>
+</section>
+
+</main>
+
+<nav class="nav" aria-label="Навігація слайдами">
+  <button class="arr" id="prev" aria-label="Назад">◀</button>
+  <div class="dots" id="dots"></div>
+  <button class="arr" id="next" aria-label="Далі">▶</button>
+</nav>
+
+<script>
+{
+const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>[...r.querySelectorAll(q)];
+const rnd=s=>()=>(s=s*16807%2147483647)/2147483647;
+const svg=b=>`<svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMax slice">${b}</svg>`;
+const sky=(id,cs)=>`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${cs.map((c,i)=>`<stop offset="${i/(cs.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient></defs><rect width="600" height="300" fill="url(#${id})"/>`;
+const flag=(x,y,w,h,bot)=>`<line x1="${x}" y1="${bot}" x2="${x}" y2="${y-4}" stroke="#2a1f17" stroke-width="4"/><g class="wave"><rect x="${x}" y="${y}" width="${w/3+1}" height="${h}" fill="#1f3fa0"/><rect x="${x+w/3}" y="${y}" width="${w/3+1}" height="${h}" fill="#fff"/><rect x="${x+2*w/3}" y="${y}" width="${w/3}" height="${h}" fill="#e63946"/></g>`;
+const smoke=(a,c)=>`<g class="drift" opacity=".4">${a.map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.55}" fill="${c}"/>`).join('')}</g>`;
+function people(R,n,y0,y1,x0,x1){
+  const a=[];for(let i=0;i<n;i++)a.push({x:x0+R()*(x1-x0),y:y0+R()*(y1-y0),c:R(),k:R()});
+  a.sort((p,q)=>p.y-q.y);
+  return a.map(p=>{const s=.75+(p.y-y0)/(y1-y0||1)*.55,body=['#2b2d42','#3d405b','#4a3f35','#1d3557'][Math.floor(p.c*4)];
+    let g=`<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${s.toFixed(2)})"><path d="M-6 0 Q-6 -20 0 -20 Q6 -20 6 0Z" fill="${body}"/><circle cy="-25" r="5" fill="${p.k>.5?'#e0b48a':'#b9805a'}"/>`;
+    if(p.k<.25)g+=`<path d="M-5 -27 Q0 -37 7 -31 L5 -26Z" fill="#d62828"/>`;
+    if(p.k>.86)g+=`<path d="M7 -2 L9 -46" stroke="#2a2a2a" stroke-width="1.6"/><path d="M9 -46 l-2.5 -6 l5 0z" fill="#aaa"/>`;
+    return g+'</g>'}).join('');
+}
+const SC={
+bastille(u){const R=rnd(11);
+  const towers=[120,205,350,435].map(x=>`<rect x="${x}" y="95" width="56" height="155" fill="#a39a8e"/><rect x="${x+32}" y="95" width="24" height="155" fill="#000" opacity=".16"/><rect x="${x}" y="95" width="4" height="155" fill="#fff" opacity=".3"/>${[0,1,2,3,4].map(j=>`<rect x="${x+j*12}" y="84" width="8" height="12" fill="#a39a8e"/>`).join('')}<rect x="${x+25}" y="125" width="5" height="16" fill="#3d3a35"/><rect x="${x+25}" y="178" width="5" height="16" fill="#3d3a35"/>`).join('');
+  return svg(sky('k'+u,['#d9573b','#f4a261','#f9dcb0'])+`<circle cx="510" cy="80" r="38" fill="#fff1c9" opacity=".85"/>`+smoke([[80,70,50],[170,45,40],[390,55,55],[470,30,35]],'#6d6875')+`<rect x="140" y="135" width="330" height="115" fill="#8d8478"/><rect x="330" y="135" width="140" height="115" fill="#000" opacity=".13"/>${towers}<rect x="284" y="200" width="42" height="50" rx="21" fill="#3d3a35"/>${flag(233,30,66,34,86)}<rect y="248" width="600" height="52" fill="#5e503f"/>${people(R,70,262,302,0,600)}`)},
+barricade(u){const R=rnd(5);let b='',c='';
+  for(let x=-20;x<620;x+=64){const h=120+R()*80,y=270-h;b+=`<rect x="${x}" y="${y}" width="60" height="${h+30}" fill="${R()>.5?'#4b3a4a':'#563f4f'}"/><path d="M${x-3} ${y} L${x+8} ${y-18} L${x+52} ${y-18} L${x+63} ${y}Z" fill="#3a2c39"/>`;
+    for(let r=0;r<5;r++)for(let k=0;k<3;k++)if(y+12+r*30<235)b+=`<rect x="${x+8+k*17}" y="${y+12+r*30}" width="9" height="15" fill="${R()>.55?'#f6c177':'#2f2430'}"/>`;}
+  for(let i=0;i<55;i++){const x=120+R()*360,y=238+R()*50;c+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="16" height="10" rx="2" fill="${R()>.5?'#7d6a5a':'#6b5b4e'}" stroke="#3b2f25" transform="rotate(${(R()*40-20).toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)})"/>`;}
+  const barrel=(x,y)=>`<rect x="${x-14}" y="${y-22}" width="28" height="34" rx="6" fill="#7a4a2a"/><path d="M${x-14} ${y-12}h28M${x-14} ${y+2}h28" stroke="#3a2416" stroke-width="3"/>`;
+  let sp='';for(let k=0;k<8;k++){const a=k*Math.PI/4;sp+=`<line x1="330" y1="214" x2="${(330+24*Math.cos(a)).toFixed(1)}" y2="${(214+24*Math.sin(a)).toFixed(1)}" stroke="#2a1f17" stroke-width="3"/>`;}
+  return svg(sky('k'+u,['#3d2c3e','#b5545c','#f2a65a'])+b+smoke([[120,90,60],[300,60,70],[500,100,55]],'#c9b6a6')+`<polygon points="40,300 100,232 150,240 190,206 240,214 280,184 330,196 370,188 420,214 470,208 520,240 570,300" fill="#4b3b2f"/>${c}${barrel(190,252)}${barrel(415,256)}<circle cx="330" cy="214" r="26" fill="none" stroke="#2a1f17" stroke-width="6"/>${sp}${people(R,5,196,212,225,345)}${flag(282,64,96,52,196)}<rect y="288" width="600" height="12" fill="#2a211b"/>`)},
+siege(u){const R=rnd(23);let b='',sm=[];
+  for(let x=-10;x<620;x+=52){const h=60+R()*50,t=300-h;b+=`<rect x="${x}" y="${t}" width="52" height="${h}" fill="#2c3550"/><path d="M${x} ${t} L${x+8} ${t-16} L${x+44} ${t-16} L${x+52} ${t}Z" fill="#232a40"/><rect x="${x+36}" y="${t-28}" width="7" height="13" fill="#232a40"/><rect x="${x+20}" y="${t-12}" width="10" height="9" fill="${R()>.5?'#f2c46d':'#1b2135'}"/>`;
+    for(let r=0;r<3;r++)for(let k=0;k<3;k++)if(t+12+r*24<290)b+=`<rect x="${x+7+k*15}" y="${t+12+r*24}" width="8" height="12" fill="${R()>.62?'#f2c46d':'#1b2135'}"/>`;
+    if(R()>.7)sm.push([x+40,t-50,16]);}
+  return svg(sky('k'+u,['#1f2c4a','#4f5f88','#e0a96d'])+`<circle cx="470" cy="250" r="50" fill="#f6c28b" opacity=".9"/><rect x="385" y="128" width="34" height="120" fill="#39436a"/><rect x="440" y="128" width="34" height="120" fill="#39436a"/><rect x="417" y="160" width="25" height="90" fill="#323b5e"/><circle cx="430" cy="178" r="9" fill="#5a6590"/>`+smoke(sm,'#8a8fa6')+b+`<g class="bal" data-bal><g class="bob"><path d="M118 132 L132 168 M162 132 L148 168" stroke="#3b2a1a" stroke-width="1.5"/><circle cx="140" cy="110" r="38" fill="#e9b949"/><path d="M140 72 Q116 110 140 148 M140 72 Q164 110 140 148" stroke="#c0392b" stroke-width="5" fill="none"/><path d="M140 72 Q102 110 140 148 M140 72 Q178 110 140 148" stroke="#c0392b" stroke-width="2" fill="none" opacity=".6"/><circle cx="127" cy="96" r="10" fill="#fff" opacity=".35"/><rect x="128" y="166" width="24" height="14" rx="2" fill="#7a4b2a"/></g></g>`)},
+eiffel(u){const P=[[25,1],[60,4],[120,9],[190,22],[258,50]];
+  const hw=y=>{for(let i=0;i<P.length-1;i++)if(y<=P[i+1][0]){const t=(y-P[i][0])/(P[i+1][0]-P[i][0]);return P[i][1]+t*(P[i+1][1]-P[i][1])}return 50};
+  const poly=[...P.map(([y,w])=>`${300-w},${y}`),...P.slice().reverse().map(([y,w])=>`${300+w},${y}`)].join(' ');
+  let l='',r='',tr='';for(let y=30;y<246;y+=12){const y2=y+12;l+=`<line x1="${(300-hw(y)).toFixed(1)}" y1="${y}" x2="${(300+hw(y2)).toFixed(1)}" y2="${y2}"/><line x1="${(300+hw(y)).toFixed(1)}" y1="${y}" x2="${(300-hw(y2)).toFixed(1)}" y2="${y2}"/>`;}
+  for(let k=0;k<18;k++){const a=k*Math.PI/9;r+=`<line x1="${(460+88*Math.cos(a)).toFixed(1)}" y1="${(140+88*Math.sin(a)).toFixed(1)}" x2="${(460+124*Math.cos(a)).toFixed(1)}" y2="${(140+124*Math.sin(a)).toFixed(1)}"/>`;}
+  [[60,215,40],[110,205,48],[160,225,34],[450,222,40],[510,206,50],[565,220,38]].forEach(([x,y,s])=>tr+=`<circle cx="${x}" cy="${y}" r="${s}" fill="#2e5e4e"/><circle cx="${x-s*.3}" cy="${y-s*.3}" r="${s*.5}" fill="#3f7a63"/>`);
+  return svg(sky('k'+u,['#f2c98a','#f7e2bd'])+`<g stroke="#ee8f4b" stroke-width="5" opacity=".55">${r}</g><circle cx="460" cy="140" r="75" fill="#ee8f4b"/>${tr}<polygon points="${poly}" fill="#6b3e26"/><g stroke="#f7e2bd" stroke-width="1.2" opacity=".4">${l}</g><path d="M262 258 Q300 206 338 258Z" fill="#f4d8a8"/><rect x="${300-hw(188)-5}" y="185" width="${2*hw(188)+10}" height="7" fill="#4a2a19"/><rect x="${300-hw(118)-4}" y="115" width="${2*hw(118)+8}" height="5" fill="#4a2a19"/><line x1="300" y1="25" x2="300" y2="6" stroke="#4a2a19" stroke-width="2"/><rect y="256" width="600" height="44" fill="#2f6f6a"/><g stroke="#8cc7bf" stroke-width="2" fill="none"><path d="M40 272 q20 -6 40 0 t40 0"/><path d="M380 282 q20 -6 40 0 t40 0"/><path d="M200 290 q20 -6 40 0 t40 0"/></g>`)},
+table(u){const R=rnd(3);let st='',pl='';
+  for(let x=0;x<600;x+=40)st+=`<rect x="${x}" width="16" height="300" fill="#000" opacity=".08"/>`;
+  for(let i=0;i<8;i++){const cx=85+i*62;pl+=`<ellipse cx="${cx}" cy="191" rx="18" ry="5" fill="#fff" stroke="#c9b8a0"/><rect x="${cx+16}" y="174" width="5" height="13" fill="#cfe8ef" opacity=".85"/>`;if(i%3===1)pl+=`<rect x="${cx-28}" y="158" width="9" height="30" rx="2" fill="#2f4f3a"/>`;}
+  const cand=(x,y)=>`<rect x="${x-3}" y="${y}" width="6" height="20" fill="#fffaf0"/><ellipse class="flick" cx="${x}" cy="${y-6}" rx="4" ry="7" fill="#ffb703"/>`;
+  const chand=x=>`<line x1="${x}" y1="0" x2="${x}" y2="50" stroke="#c9a227" stroke-width="2"/><path d="M${x-40} 62 Q${x} 82 ${x+40} 62" stroke="#c9a227" stroke-width="4" fill="none"/>${[-40,0,40].map(d=>cand(x+d,d?55:68)).join('')}`;
+  return svg(`<rect width="600" height="300" fill="#6e1f2a"/>${st}${chand(110)}${chand(490)}<rect x="200" y="38" width="200" height="46" rx="4" fill="#e9c46a"/><text x="300" y="69" text-anchor="middle" font-size="24" font-family="Playfair Display,Georgia,serif" font-weight="700" fill="#6e1f2a">За реформу!</text>${people(R,9,186,192,70,530)}<rect x="50" y="185" width="500" height="14" fill="#fbf5ea"/><rect x="50" y="199" width="500" height="54" fill="#efe2cc"/><g stroke="#d8c8ac" stroke-width="2">${[110,190,270,350,430,510].map(x=>`<line x1="${x}" y1="200" x2="${x}" y2="252"/>`).join('')}</g>${pl}${cand(200,166)}${cand(400,166)}<rect y="252" width="600" height="48" fill="#3b1a14"/>`)}
+};
+$$('[data-scene]').forEach((el,k)=>{el.innerHTML=SC[el.dataset.scene](k)});
+
+const S=$$('.s'),deck=$('#deck');
+let st={i:0,score:0,ach:{}},cur=-1,raf=0;
+const ERA={0:'Початок гри',1:'Ера революції',m:'Ера імператорів',2:'Ера барикад',3:'Прекрасна епоха',4:'Фінал'};
+const TL=[
+ [`14 липня 1789: Бастилія`,`Парижани захопили Бастилію — фортецю-в'язницю, символ влади короля. В'язнів там було лише семеро, але важливим був сам символ. Відтоді 14 липня — головне свято Франції.`],
+ [`Червень 1791: втеча до Варенна`,`Король із родиною переодягнувся і вночі втік з Парижа. У містечку Варенн його впізнали за портретом на грошах і повернули назад. Після цього королю вже ніхто не довіряв.`],
+ [`Квітень 1792: війна`,`Франція воює з Австрією та Пруссією. Їхні генерали погрожують знищити Париж, якщо королю зашкодять. Парижани вирішують, що король на боці ворогів.`],
+ [`10 серпня 1792: штурм палацу`,`Натовп штурмує королівський палац Тюїльрі. Короля арештовують разом із родиною.`],
+ [`22 вересня 1792: республіка!`,`Монархію скасовано. Цей день навіть зробили початком нового календаря: Рік I Республіки.`]];
+const WHAT={m:`<h3>Монархія</h3><p>Країною керує король. Влада переходить у спадок від батька до сина, навіть якщо син поганий правитель. Як сервер, де адмін назавжди і ніхто не може його змінити.</p>`,
+ r:`<h3>Республіка</h3><p>Короля немає. Правителів обирають люди на певний час, а потім обирають знову. Як сервер, де гравці самі голосують за адміна.</p>`};
+const ACH=[['c1','Знавець причин','Знайшов усі причини революції 1789 року'],['t1','Хронікер','Пройшов усі події 1789–1792 років'],['q1','Пророк','Вгадав, хто захопить Першу республіку'],['v2','Виборець','Порівняв, хто голосував у 1847 і 1848 роках'],['b2','Банкетний бунтар','Перетворив банкет на барикаду'],['q2','Детектив','Розкусив план Луї-Наполеона'],['bal','Аеронавт','Допоміг Гамбетті вилетіти з Парижа'],['vote','Один голос','Порахував голоси 1875 року'],['flag','Прапороносець','Вибрав прапор Третьої республіки'],['const','Знавець конституції','Розібрався в схемі влади 1875 року'],['ent','Дипломат','Зібрав Антанту'],['quiz','Відмінник','Правильно відповів на 9+ питань тесту']];
+const GOV={vot:['Виборці','Усі чоловіки від 21 року. Раз на 4 роки вони обирають Палату депутатів. Жінки отримають право голосу лише 1944 року.'],
+ dep:['Палата депутатів','Її обирають виборці на 4 роки. Тут ухвалюють закони і вирішують, на що витрачати гроші держави.'],
+ sen:['Сенат','Його обирають не прямо, а спеціальні збори виборників, на 9 років. Сенатори старші й обережніші, вони перевіряють закони депутатів.'],
+ gov:['Уряд (Рада міністрів)','Керує країною щодня. Якщо парламент перестає йому довіряти, уряд іде у відставку.'],
+ pres:['Президент','Його обирають депутати і сенатори разом, на 7 років. Він представляє Францію і призначає уряд, але сам закони не ухвалює. І головне: це не король!']};
+const ENT=[`<b>1893: союз із Росією.</b> Франція і Росія домовляються захищати одна одну, якщо на когось нападе Німеччина.`,`<b>1904: «Сердечна згода» з Англією.</b> Давні суперниці Франція і Британія мирять суперечки про колонії і стають друзями.`,`<b>1907: Росія приєднується.</b> Так виникає Антанта — союз Франції, Англії та Росії проти Німеччини та її союзників.`];
+const QZ=[
+ [`Що таке республіка?`,[`Країна, де правителів обирають люди`,`Країна, де влада переходить від батька до сина`,`Країна, якою керує церква`],0,`У республіці немає короля: правителів обирають на певний час.`],
+ [`Що сталося 14 липня 1789 року?`,[`Стратили короля`,`Парижани захопили Бастилію`,`Наполеон став імператором`],1,`Штурм Бастилії — початок революції і головне свято Франції.`],
+ [`Хто захопив владу в Першій республіці 1799 року?`,[`Робесп'єр`,`Король Луї-Філіп`,`Генерал Наполеон Бонапарт`],2,`Наполеон зробив переворот, а 1804 року став імператором.`],
+ [`Чому в лютому 1848 року Париж укрився барикадами?`,[`Уряд заборонив банкет`,`Король оголосив війну Англії`,`Подорожчали квитки в театр`],0,`Банкети були прихованими мітингами. Заборона банкету стала іскрою революції.`],
+ [`Що нового дала Друга республіка?`,[`Право голосу для жінок`,`Право голосу для всіх чоловіків від 21 року`,`Нового короля`],1,`Виборців стало близько 9 мільйонів. Жінки голосуватимуть лише з 1944 року.`],
+ [`Як Луї-Наполеон став імператором Наполеоном III?`,[`Удруге чесно виграв вибори`,`Отримав корону в спадок`,`Зробив державний переворот`],2,`2 грудня 1851 року — переворот, а через рік — імперія.`],
+ [`Де Наполеон III потрапив у полон 1870 року?`,[`Під Седаном`,`Під Ватерлоо`,`У Версалі`],0,`Дізнавшись про це, парижани 4 вересня проголосили Третю республіку.`],
+ [`Що Франція втратила за миром 1871 року?`,[`Корсику і мільйон франків`,`Ельзас, Лотарингію і 5 мільярдів франків`,`Усі колонії`],1,`Ця болюча поразка ще довго отруювала відносини Франції та Німеччини.`],
+ [`З якою перевагою 1875 року закріпили республіку?`,[`Один голос`,`Сто голосів`,`Усі проголосували «за»`],0,`353 проти 352 — перемога на останній секунді.`],
+ [`На скільки років обирали президента Третьої республіки?`,[`На 4 роки`,`Довічно`,`На 7 років`],2,`Президента на 7 років обирали обидві палати парламенту.`],
+ [`Про що була справа Дрейфуса?`,[`Офіцера несправедливо звинуватили у шпигунстві`,`Генерал хотів стати диктатором`,`Будівельники каналу давали хабарі`],0,`Докази підробили, і країна розкололася. Дрейфуса повністю виправдали 1906 року.`],
+ [`Що таке Антанта?`,[`Французька фортеця`,`Союз Франції, Англії та Росії`,`Новий гімн Франції`],1,`Антанта склалася у 1904–1907 роках проти Німеччини та її союзників.`]];
+let qi=0,qs=0,qlock=false;
+function qshow(){const [t,o]=QZ[qi];$('#qnum').textContent=`Питання ${qi+1} з ${QZ.length}`;$('#qtext').textContent=t;$('#qopts').innerHTML=o.map((x,k)=>`<button class="opt qopt" data-a="${k}">${x}</button>`).join('');$('#qfb').textContent='';$('#qnext').hidden=true;qlock=false;$('#qprog').style.width=(qi/QZ.length*100)+'%'}
+function qfinish(){
+  $('#qbox').hidden=true;$('#qres').hidden=false;$('#qprog').style.width='100%';
+  const n=qs>=11?3:qs>=8?2:qs>=5?1:0;$('#qstars').textContent='★'.repeat(n)+'☆'.repeat(3-n);
+  $('#qscore').textContent=`${qs} з ${QZ.length} правильних відповідей`;
+  $('#qmsg').textContent=['Варто пройти гру ще раз: відповіді ховаються в картках!','Непогано! Переглянь рівні, де помилився, і спробуй знову.','Чудово! Ти справжній знавець французької історії.','Бездоганно! Можеш сам вести урок про три республіки.'][n];
+  if(qs>=9)gain('quiz',5);renderAch();
+}
+
+$$('.tap,.flip,.stop,.pick').forEach((e,i)=>e.dataset.k='x'+i);
+const LIT=[7,48,83];
+$('#crowd').innerHTML=Array.from({length:100},(_,i)=>`<svg viewBox="0 0 10 16" class="${LIT.includes(i)?'on':''}" aria-hidden="true"><use href="#pp"/></svg>`).join('');
+$('#crowd').style.color='';
+$('#dots').innerHTML=S.map((s,i)=>`<button data-i="${i}" aria-label="Слайд ${i+1}"></button>`).join('');
+
+const idOf=id=>S.findIndex(s=>s.id===id);
+function go(i,smooth=true){i=Math.max(0,Math.min(S.length-1,i));deck.scrollTo({left:i*deck.clientWidth,behavior:smooth?'smooth':'auto'})}
+function act(i){
+  if(i===cur||!S[i])return;cur=i;st.i=i;const s=S[i];
+  document.body.dataset.era=s.dataset.era;$('#era').textContent=ERA[s.dataset.era];$('#yr').textContent=s.dataset.year;$('#turn').textContent=`Хід ${i+1} з ${S.length}`;
+  S.forEach((x,j)=>x.classList.toggle('on',j===i));$$('#dots button').forEach((d,j)=>d.classList.toggle('cur',j===i));
+  $('#prev').disabled=i===0;$('#next').disabled=i===S.length-1;
+  if(s.id==='quiz')renderAch();
+}
+function gain(k,n){if(st.ach[k])return;st.ach[k]=1;st.score+=n;const e=$('#score');e.textContent=st.score;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
+function setM(row,v){row.querySelector('i').style.width=v+'%';row.querySelector('b').textContent=Math.round(v)+'%'}
+function renderAch(){
+  $('#ach').innerHTML=ACH.map(([k,n,d])=>`<div class="badge ${st.ach[k]?'got':''}"><svg aria-hidden="true"><use href="#medal"/></svg><div><b>${n}</b><span>${st.ach[k]?d:'Ще не відкрито'}</span></div></div>`).join('');
+  $('#fscore').textContent=st.score;$('#fach').textContent=ACH.filter(([k])=>st.ach[k]).length;$('#fall').textContent=ACH.length;
+}
+
+deck.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>act(Math.round(deck.scrollLeft/deck.clientWidth)))},{passive:true});
+const deckRO=new ResizeObserver(()=>{deck.scrollLeft=Math.max(cur,0)*deck.clientWidth});deckRO.observe(deck);
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();go(cur+1)}if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}});
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-bal]');if(!t)return;const sec=t.closest('.s');
+  if(t.id==='prev')return go(cur-1);
+  if(t.id==='next')return go(cur+1);
+  if(t.dataset.i!==undefined)return go(+t.dataset.i);
+  if(t.dataset.go)return go(idOf(t.dataset.go));
+  if(t.hasAttribute('data-next'))return go(cur+1);
+  if(t.classList.contains('pick')){$$('.pick',sec).forEach(p=>p.classList.toggle('sel',p===t));$('#whatout').innerHTML=WHAT[t.dataset.what];return gain(t.dataset.k,1)}
+  if(t.classList.contains('cause')){
+    if(t.classList.contains('open'))return;t.classList.add('open');gain(t.dataset.k,1);
+    setM($(`[data-m="${t.dataset.hit}"]`,sec),+t.dataset.to);
+    const all=$$('.cause',sec),n=all.filter(c=>c.classList.contains('open')).length;
+    setM($('[data-m="anger"]',sec),10+90*n/all.length);
+    if(n===all.length){setTimeout(()=>$('.unlock',sec).classList.add('show'),700);gain('c1',3)}
+    return;}
+  if(t.classList.contains('tap')){t.classList.add('open');return gain(t.dataset.k,1)}
+  if(t.classList.contains('stop')){
+    const n=+t.dataset.n;$$('.stop',sec).forEach(x=>x.classList.toggle('cur',x===t));t.classList.add('seen');
+    $('.token',sec).style.setProperty('--p',n/4);$('.tlout',sec).innerHTML=`<h3>${TL[n][0]}</h3><p>${TL[n][1]}</p>`;gain(t.dataset.k,1);
+    if($$('.stop',sec).every(x=>x.classList.contains('seen'))){$('.done',sec).classList.add('show');gain('t1',3)}
+    return;}
+  if(t.classList.contains('flip')){t.classList.toggle('open');return gain(t.dataset.k,1)}
+  if(t.classList.contains('qopt')){
+    if(qlock)return;qlock=true;const a=+t.dataset.a,ok=a===QZ[qi][2];
+    $$('#qopts .opt').forEach((b,k)=>{if(k===QZ[qi][2])b.classList.add('ok');else if(k===a)b.classList.add('no')});
+    if(ok){qs++;gain('qz'+qi,2)}
+    $('#qfb').textContent=(ok?'Правильно! ':'Не зовсім. ')+QZ[qi][3];
+    const nx=$('#qnext');nx.hidden=false;nx.textContent=qi===QZ.length-1?'Результат ▶':'Далі ▶';nx.focus();return;}
+  if(t.id==='qnext'){qi++;return qi<QZ.length?qshow():qfinish()}
+  if(t.id==='qagain'){qi=0;qs=0;$('#qbox').hidden=false;$('#qres').hidden=true;return qshow()}
+  if(t.classList.contains('node')){
+    const c=t.dataset.c;$$('.node',sec).forEach(x=>x.classList.toggle('cur',x===t));t.classList.add('seen');
+    $('#govout').innerHTML=`<h3>${GOV[c][0]}</h3><p>${GOV[c][1]}</p>`;gain('n'+c,1);
+    if($$('.node',sec).every(x=>x.classList.contains('seen')))gain('const',3);return;}
+  if(t.classList.contains('ent')){
+    $$('.ent',sec).forEach(x=>x.classList.toggle('sel',x===t));t.dataset.seen=1;$('#entout').innerHTML=ENT[+t.dataset.e];gain('e'+t.dataset.e,1);
+    if($$('.ent',sec).every(x=>x.dataset.seen))gain('ent',3);return;}
+  if(t.classList.contains('opt')){
+    const q=t.closest('.q');if(q.dataset.done)return;
+    $('.fb',q).textContent=t.dataset.say;
+    if(t.dataset.ok){t.classList.add('ok');q.dataset.done=1;gain(q.dataset.q,q.dataset.miss?2:5);$('.stamp',sec).classList.add('show')}
+    else{t.classList.add('no');q.dataset.miss=1}
+    return;}
+  if(t.classList.contains('seg')){
+    const y=t.dataset.y;$$('.seg',sec).forEach(x=>x.classList.toggle('sel',x===t));
+    $$('#crowd svg').forEach((p,i)=>p.classList.toggle('on',y==='1848'||LIT.includes(i)));
+    $('#crowdcap').innerHTML=y==='1848'?'<b>1848:</b> голосують усі 100 дорослих чоловіків! Жінки — лише з 1944 року.':'<b>1847:</b> голосують лише 3 зі 100, найбагатші.';
+    if(y==='1848')gain('v2',2);return;}
+  if(t.id==='banq'){const on=$('#stage').classList.toggle('on2');t.textContent=on?'Повернути банкет':'Уряд забороняє банкет!';$('.after',sec).classList.add('show');return gain('b2',3)}
+  if(t.hasAttribute('data-bal')){$('.bal',sec).classList.add('fly');$('.balout',sec).classList.add('show');return gain('bal',3)}
+  if(t.classList.contains('flagopt')){
+    $$('.flagopt',sec).forEach(f=>f.classList.remove('ok','no'));t.classList.add(t.dataset.ok?'ok':'no');$('.flagfb',sec).textContent=t.dataset.say;
+    return gain('flag',t.dataset.ok?3:1);}
+  if(t.id==='count'){
+    t.disabled=true;const t0=performance.now(),dur=1800,vy=$('#vy'),vn=$('#vn');
+    const step=now=>{const p=Math.min(1,(now-t0)/dur),ease=1-(1-p)**3,a=Math.round(353*ease),b=Math.round(352*ease);
+      vy.querySelector('b').textContent=a;vn.querySelector('b').textContent=b;vy.querySelector('i').style.width=(a/353*100)+'%';vn.querySelector('i').style.width=(b/353*100)+'%';
+      if(p<1)requestAnimationFrame(step);else{$('.result',sec).classList.add('show');gain('vote',3)}};
+    requestAnimationFrame(step);return;}
+});
+
+function start(data){
+  if(data&&typeof data.i==='number'){st.i=data.i;st.score=data.score||0;st.ach=data.ach||{}}
+  $('#score').textContent=st.score;qshow();
+  requestAnimationFrame(()=>{go(st.i,false);act(st.i)});
+}
+try{window.claude?.hot?.snapshot?.(()=>st)}catch(e){}
+try{window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{})}catch(e){start({})}
+}
+</script>
+</body>
+</html>
